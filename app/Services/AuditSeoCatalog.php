@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 class AuditSeoCatalog
 {
+    public function __construct(private readonly AuditSeoPages $auditSeoPages) {}
+
     /**
      * @return array{checked_pages_count: int, issues_count: int, summary: array<string, int|bool>, findings: array<int, array{code: string, severity: string, title: string, recommendation: string, path: string|null}>}
      */
@@ -26,6 +28,10 @@ class AuditSeoCatalog
         };
 
         $this->checkConfiguration($addFinding);
+
+        foreach ($this->auditSeoPages->run() as $finding) {
+            $addFinding(...$finding);
+        }
 
         $products = Product::query()
             ->select(['id', 'name', 'slug', 'description', 'primary_image_url', 'product_category_id'])

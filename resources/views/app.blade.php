@@ -58,6 +58,18 @@
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
     </head>
     <body class="font-sans antialiased">
-        <x-inertia::app />
+        @php
+            $prerenderView = 'prerender.'.str_replace('/', '.', $page['component']);
+            $isPrerendered = app(\Inertia\Ssr\SsrState::class)->dispatch() === null && view()->exists($prerenderView);
+        @endphp
+        @if ($isPrerendered)
+            <script data-page="app" type="application/json">{!! json_encode($page) !!}</script>
+            <div id="app">@include($prerenderView, [
+                'props' => json_decode(json_encode($page['props']), true),
+                'price' => fn (int $cents, ?string $currency): string => (($currency ?: 'EUR') === 'EUR' ? '€' : $currency.' ').number_format($cents / 100, 2),
+            ])</div>
+        @else
+            <x-inertia::app />
+        @endif
     </body>
 </html>

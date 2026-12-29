@@ -1,29 +1,43 @@
-# Initial SEO audit
+# SEO audit
 
-This is a code and catalog-architecture audit from 2026-10-26. It does not measure live rankings, traffic, speed or search-engine coverage. The visible storefront and catalog seed data describe English-language men's clothing, a Prizren location and delivery to Kosovo, Albania and North Macedonia. Those geographic claims come from application content and have not been independently confirmed.
+Checked on 2026-12-29 against the live site `https://doren-ks.shop` (all 33 sitemap addresses) and the code. Rankings, traffic and conversions are **not** measured here: no Search Console or Analytics access is connected.
 
-## Prioritized findings and changes
+## Business facts used
 
-| Priority | Finding | Change or follow-up |
+| Topic | Value | Source |
 | --- | --- | --- |
-| High | Titles and other search tags were generated only in the root Blade view. Inertia navigation could leave a product's title, canonical URL, robots directive and Product data on a different page. | Added server-head metadata shared on every page visit and generated from verified public catalog content. |
-| High | Product structured data omitted stock availability and breadcrumbs, and was omitted when a primary image was missing. | Added price, currency, current availability, fallback social image, product entity ID and breadcrumb data. No review counts or ratings are generated. |
-| Medium | Every collection and product was placed in one streamed XML sitemap, which could exceed search-engine sitemap limits as the catalog grows. | Added sitemap-index and paginated child-file responses, with inactive products and empty or hidden collections excluded. |
-| Medium | Private, search and empty catalog views need an explicit noindex response so indexability remains consistent during client-side navigation. | Added a shared `noindex,follow` tag to non-indexable pages; empty collections and searches are excluded from the sitemap. |
-| Medium | No internal automated record of SEO regressions existed. | Added an admin-protected, queue-backed catalog/configuration audit with capped work and findings. Daily scheduling is disabled until configured. |
-| Medium | Some product detail copy asserted material and construction details for every item without corresponding catalog facts. | Removed the generic assertions and show details supported by the current product record. Add material/care fields only when the business can maintain their accuracy. |
-| Medium | Several footer destinations pointed to newsletter anchors instead of useful destinations. | Replaced those links with real category links and existing contact information; no unsupported policy pages were created. |
+| Business | Men's clothing shop | Catalog |
+| Location | Prizren, Kosovo | Site text, not independently confirmed |
+| Delivery | Kosovo, Albania, North Macedonia | Site text, not independently confirmed |
+| Catalog | 27 active products in 5 collections; `Bluza` and `Pantallona` are empty | Live database |
+| Language | Product and collection text is Albanian; menus, titles and `lang` are English | Live pages |
+| Main goal | Completed checkout | Site flow |
+| Street address, opening hours, phone | Unknown | Not on the site |
 
-## Existing foundations
+## Findings
 
-The project already had page-specific title and description logic, Product and Organization/WebSite JSON-LD, a `/sitemap.xml` endpoint, an allow-all `robots.txt`, visible-category navigation, active-product filtering, and Inertia SSR enabled in configuration. The Vite Inertia plugin is present. The root view contains a GA4 tag; the audit page does not verify consent, ownership, or conversion events.
+| Priority | Finding | Status |
+| --- | --- | --- |
+| High | Pages had no heading, text or links in their HTML until JavaScript ran | Fixed on this branch |
+| High | Scheduled audits and queued jobs never run: the server has no cron entry or queue worker, and no audit has ever completed | Code ready; the cron entry needs approval |
+| High | The site opens on `http://`, `https://www.` and `/index.php/...` without redirecting to `https://doren-ks.shop` | Needs approval (redirects) |
+| High | English page language and titles around Albanian content, such as "Men's Jakne in Kosovo" | Needs a decision on the main language |
+| Medium | 14 content issues: 13 products repeat another product's description and two products are both named "Maica Polo" | Needs content from the owner |
+| Medium | Product data contained an empty `sku`; descriptions contained line breaks and were one character over the limit | Fixed on this branch |
+| Medium | Sitemap had no dates of change | Fixed on this branch |
+| Medium | The audit only read the database and never opened a page | Fixed on this branch |
+| Medium | Product photos and files slow down pages | Done on `feature/faster-pages`, not merged |
+| Medium | Google Analytics loads for everyone without asking for consent, and no shop events (cart, checkout, purchase) are sent | Needs approval |
+| Low | `/build.zip`, an old copy of the built site files, can be downloaded by anyone | Needs approval (deletion) |
 
-## Remaining checks
+Unknown pages and products return 404, search results and private pages are `noindex`, and `robots.txt` and the sitemap work.
 
-- Set and verify `SEO_CANONICAL_URL` against the production TLS host before deployment. The checked-in robots file names the existing `doren-ks.shop` sitemap host.
-- Build and run Inertia SSR in the production runtime, then inspect the raw HTML for product text and matching head tags.
-- Connect Search Console and verify submitted sitemap, indexed pages, query performance and canonical selection.
-- Verify each store location, delivery market, product description, image and current offer against what customers can actually buy.
-- Do not create translated pages, extra location pages, or additional language tags until valid translated content and market support exist.
+## Roadmap
 
-Product structured data should match the visible product and active offer; Google documents the required offer price and currency and the recommended availability [here](https://developers.google.com/search/docs/appearance/structured-data/product-snippet). Google recommends fully qualified sitemap URLs and permits up to 50,000 URLs or 50 MB uncompressed per sitemap [in its sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap). For paginated collections, Google recommends unique page URLs and self-canonical pagination pages [in its pagination guidance](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading). Google describes standard technical SEO and unique, useful content as the foundation for AI search inclusion, without guaranteeing citation or placement [in its AI features guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+1. Release this branch and `feature/faster-pages`.
+2. Add the cron entry, then set `SEO_AUDIT_ENABLED=true`.
+3. Redirect every variant to `https://doren-ks.shop`.
+4. Choose the main language and align titles, menus and `lang`.
+5. Write a distinct description for each product.
+6. Connect Search Console and submit the sitemap, then choose keywords from real searches.
+7. Add consent and shop events to Analytics.

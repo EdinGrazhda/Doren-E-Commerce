@@ -166,3 +166,17 @@ test('daily audit scheduling is disabled by default and has overlap protection',
     config(['seo.audit.enabled' => true]);
     expect($event->filtersPass(app()))->toBeTrue();
 });
+
+test('the scheduler empties the database queue without overlapping', function () {
+    $this->artisan('list')->assertSuccessful();
+    $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains($event->command ?? '', 'queue:work'));
+
+    expect($event)->not->toBeNull()
+        ->and($event->command)->toContain('--stop-when-empty')
+        ->and($event->withoutOverlapping)->toBeTrue();
+
+    config(['queue.default' => 'sync']);
+    expect($event->filtersPass(app()))->toBeFalse();
+    config(['queue.default' => 'database']);
+    expect($event->filtersPass(app()))->toBeTrue();
+});
