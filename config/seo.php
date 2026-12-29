@@ -5,6 +5,14 @@ return [
     'indexing_enabled' => (bool) env('SEO_INDEXING_ENABLED', true),
     'locale' => env('SEO_LOCALE', env('APP_LOCALE', 'en')),
     'site_name' => env('SEO_SITE_NAME', 'Doren Menswear'),
+    // Search phrases per collection slug. Other collections use their own name.
+    'collection_keywords' => [
+        't-shirts' => 'Bluza dhe Maica',
+        'shirts' => 'Këmisha',
+        'sweaters' => 'Xhemper dhe Triko',
+        'jackets' => 'Jakne dhe Xhaketa',
+        'jeans' => 'Xhinse',
+    ],
     'same_as' => ['https://www.instagram.com/doren.ks/'],
     'audit' => [
         'enabled' => (bool) env('SEO_AUDIT_ENABLED', false),

@@ -32,14 +32,15 @@ class SeoMetadata
 
         if ($category) {
             $indexable = $indexable && $total > 0;
-            $title = "Men's {$category['name']} in Kosovo | Doren";
+            $keyword = config('seo.collection_keywords')[$category['slug']] ?? $category['name'];
+            $title = "{$keyword} për Meshkuj | Doren Prizren";
             $description = filled($category['description'] ?? null)
                 ? $category['description']
                 : "Shop Doren men's ".Str::lower($category['name']).' from Prizren, Kosovo. Delivery to Kosovo, Albania and North Macedonia.';
             $path = route('collections.show', ['category' => $category['slug'], ...($page > 1 ? ['page' => $page] : [])], false);
             $structuredData = null;
         } else {
-            $title = "Men's Clothing in Prizren, Kosovo | Doren";
+            $title = 'Butik për Meshkuj në Prizren | Doren Menswear';
             $description = "Shop Doren men's polos, knitwear, shirts and trousers. Based in Prizren, with delivery to Kosovo, Albania and North Macedonia.";
             $path = route('home', $page > 1 ? ['page' => $page] : [], false);
             $structuredData = [
@@ -70,7 +71,7 @@ class SeoMetadata
         }
 
         if ($page > 1) {
-            $title .= " | Page {$page}";
+            $title .= " | Faqja {$page}";
         }
 
         $canonical = $indexable ? $this->canonicalUrl($path) : null;

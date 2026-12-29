@@ -38,7 +38,7 @@ Secondary, for visitors and people living abroad.
 | `/collections/sweaters` | half zip sweater men | Yes, worldwide competition |
 | `/collections/jackets` | mens bomber jacket | Yes, worldwide competition |
 
-## Proposed titles, waiting for approval
+## Titles, on `feature/albanian-titles`
 
 | Page | Title |
 | --- | --- |
