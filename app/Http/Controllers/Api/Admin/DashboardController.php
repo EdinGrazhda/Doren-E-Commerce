@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\InventoryMovementType;
 use App\Models\InventoryMovement;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -56,7 +55,7 @@ class DashboardController extends Controller
 
         $ordersCount = $this->salesOrders()->count();
         $counterTotals = $this->counterSales()
-            ->selectRaw('COUNT(*) as sales_count, COALESCE(SUM(quantity), 0) as units_count, COALESCE(SUM(quantity * unit_amount_cents), 0) as revenue_cents')
+            ->selectRaw('COUNT(*) as sales_count, COALESCE(SUM(quantity - refunded_quantity), 0) as units_count, COALESCE(SUM((quantity - refunded_quantity) * unit_amount_cents), 0) as revenue_cents')
             ->first();
         $salesCount = $ordersCount + (int) $counterTotals->sales_count;
         $revenueCents = (int) $this->salesOrders()->sum('total_cents') + (int) $counterTotals->revenue_cents;
@@ -106,7 +105,7 @@ class DashboardController extends Controller
             ->get();
 
         $counterSales = $this->counterSales()
-            ->select(['id', 'quantity', 'unit_amount_cents', 'created_at'])
+            ->select(['id', 'quantity', 'refunded_quantity', 'unit_amount_cents', 'created_at'])
             ->where('created_at', '>=', $start)
             ->get();
 
@@ -123,7 +122,7 @@ class DashboardController extends Controller
                         && $movement->created_at->betweenIncluded($periodStart, $periodEnd),
                 );
                 $counterRevenueCents = $periodCounterSales->sum(
-                    fn (InventoryMovement $movement): int => $movement->quantity * ($movement->unit_amount_cents ?? 0),
+                    fn (InventoryMovement $movement): int => $movement->netQuantity() * ($movement->unit_amount_cents ?? 0),
                 );
 
                 return [
@@ -161,8 +160,8 @@ class DashboardController extends Controller
 
         $counterSalesByDay = $this->counterSales()
             ->selectRaw('DATE(created_at) as sale_date')
-            ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_amount_cents, 0)), 0) as revenue_cents')
-            ->selectRaw('COALESCE(SUM(quantity), 0) as units_sold_count')
+            ->selectRaw('COALESCE(SUM((quantity - refunded_quantity) * COALESCE(unit_amount_cents, 0)), 0) as revenue_cents')
+            ->selectRaw('COALESCE(SUM(quantity - refunded_quantity), 0) as units_sold_count')
             ->selectRaw('COUNT(*) as counter_sales_count')
             ->where('created_at', '>=', $start)
             ->groupBy('sale_date')
@@ -247,7 +246,7 @@ class DashboardController extends Controller
             ->all();
 
         $counterProducts = $this->counterSales()
-            ->selectRaw('product_name, COALESCE(SUM(quantity), 0) as quantity, COALESCE(SUM(quantity * unit_amount_cents), 0) as revenue_cents')
+            ->selectRaw('product_name, COALESCE(SUM(quantity - refunded_quantity), 0) as quantity, COALESCE(SUM((quantity - refunded_quantity) * unit_amount_cents), 0) as revenue_cents')
             ->where('created_at', '>=', now()->subDays(29)->startOfDay())
             ->groupBy('product_name')
             ->get()
@@ -283,7 +282,7 @@ class DashboardController extends Controller
     private function counterSales(): Builder
     {
         return InventoryMovement::query()
-            ->where('type', InventoryMovementType::Sold)
+            ->unrefundedSales()
             ->where('created_at', '<=', now());
     }
 

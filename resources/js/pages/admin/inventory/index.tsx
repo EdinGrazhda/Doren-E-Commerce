@@ -1,4 +1,4 @@
-import { Head, Link, useHttp } from '@inertiajs/react';
+import { Head, Link, useHttp, usePage } from '@inertiajs/react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
@@ -8,6 +8,7 @@ import {
     Search,
     ShoppingCart,
     TriangleAlert,
+    Undo2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -16,6 +17,8 @@ import { toast } from 'sonner';
 import { AdminApiState } from '@/components/admin-api-state';
 import { AdminPagination } from '@/components/admin-pagination';
 import type { AdminPaginationMeta } from '@/components/admin-pagination';
+import { RefundSaleDialog } from '@/components/refund-sale-dialog';
+import type { RefundTarget } from '@/components/refund-sale-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,13 +70,14 @@ type ProductVariant = {
     stock_quantity: number;
     reserved_quantity: number;
     is_active: boolean;
+    has_refundable_sales: boolean;
     updated_at: string;
     product: Product | null;
 };
 
 type InventoryMovement = {
     id: number;
-    type: 'received' | 'sold';
+    type: 'received' | 'sold' | 'refunded';
     quantity: number;
     balance_after: number;
     unit_amount_cents: number | null;
@@ -171,6 +175,9 @@ function formatDateTime(value: string): string {
 }
 
 export default function AdminInventoryIndex() {
+    const { auth } = usePage().props;
+    const canRefund = auth.user.roles.includes('admin');
+    const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
     const [listingUrl, setListingUrl] = useState(() =>
         inventoryListingUrl('', 'all'),
     );
@@ -570,6 +577,28 @@ export default function AdminInventoryIndex() {
                                                             <ShoppingCart />
                                                             Sell
                                                         </Button>
+                                                        {canRefund && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    !variant.has_refundable_sales
+                                                                }
+                                                                onClick={() =>
+                                                                    setRefundTarget(
+                                                                        {
+                                                                            variantId:
+                                                                                variant.id,
+                                                                            description: `${variant.product?.name ?? 'Product unavailable'} / ${variant.color_name} / ${variant.size}`,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Undo2 />
+                                                                Refund
+                                                            </Button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -601,7 +630,8 @@ export default function AdminInventoryIndex() {
                     <CardHeader>
                         <CardTitle>Inventory activity</CardTitle>
                         <CardDescription>
-                            Receipts and counter sales recorded by the team
+                            Receipts, counter sales, and refunds recorded by the
+                            team
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4">
@@ -649,15 +679,21 @@ export default function AdminInventoryIndex() {
                                                     }
                                                 >
                                                     {movement.type ===
-                                                    'sold' ? (
+                                                        'sold' && (
                                                         <ArrowUpFromLine />
-                                                    ) : (
+                                                    )}
+                                                    {movement.type ===
+                                                        'received' && (
                                                         <ArrowDownToLine />
                                                     )}
+                                                    {movement.type ===
+                                                        'refunded' && <Undo2 />}
                                                     {movement.type === 'sold'
                                                         ? '-'
                                                         : '+'}
                                                     {movement.quantity}
+                                                    {movement.type ===
+                                                        'refunded' && ' refund'}
                                                 </Badge>
                                             </td>
                                             <td className="py-3 pr-4">
@@ -913,6 +949,12 @@ export default function AdminInventoryIndex() {
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <RefundSaleDialog
+                target={refundTarget}
+                onClose={() => setRefundTarget(null)}
+                onRefunded={() => void listing.reload()}
+            />
         </>
     );
 }

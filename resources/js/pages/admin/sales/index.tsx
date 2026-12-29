@@ -1,11 +1,19 @@
-import { Head } from '@inertiajs/react';
-import { ArrowUpFromLine, CircleDollarSign, ReceiptText } from 'lucide-react';
+import { Head, usePage } from '@inertiajs/react';
+import {
+    ArrowUpFromLine,
+    CircleDollarSign,
+    ReceiptText,
+    Undo2,
+} from 'lucide-react';
 import { useState } from 'react';
 
 import { AdminApiState } from '@/components/admin-api-state';
 import { AdminPagination } from '@/components/admin-pagination';
 import type { AdminPaginationMeta } from '@/components/admin-pagination';
+import { RefundSaleDialog } from '@/components/refund-sale-dialog';
+import type { RefundTarget } from '@/components/refund-sale-dialog';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -26,8 +34,10 @@ type SalesMetrics = {
 
 type SalesMovement = {
     id: number;
+    product_variant_id: number | null;
     type: 'sold';
     quantity: number;
+    refunded_quantity: number;
     balance_after: number;
     unit_amount_cents: number | null;
     product_name: string;
@@ -56,6 +66,9 @@ function formatDateTime(value: string): string {
 }
 
 export default function AdminSalesIndex() {
+    const { auth } = usePage().props;
+    const canRefund = auth.user.roles.includes('admin');
+    const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
     const [listingUrl, setListingUrl] = useState(
         inventoryApiIndex.url({
             query: {
@@ -150,6 +163,11 @@ export default function AdminSalesIndex() {
                                         <th className="py-3 text-right font-medium">
                                             Balance
                                         </th>
+                                        {canRefund && (
+                                            <th className="py-3 text-right font-medium">
+                                                Actions
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -168,6 +186,15 @@ export default function AdminSalesIndex() {
                                                     <ArrowUpFromLine />-
                                                     {movement.quantity}
                                                 </Badge>
+                                                {movement.refunded_quantity >
+                                                    0 && (
+                                                    <div className="mt-1 text-xs text-muted-foreground">
+                                                        {
+                                                            movement.refunded_quantity
+                                                        }{' '}
+                                                        refunded
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="py-3 pr-4">
                                                 <div className="font-medium">
@@ -188,12 +215,36 @@ export default function AdminSalesIndex() {
                                             <td className="py-3 text-right font-semibold tabular-nums">
                                                 {movement.balance_after}
                                             </td>
+                                            {canRefund && (
+                                                <td className="py-3 pl-4 text-right">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            movement.product_variant_id ===
+                                                                null ||
+                                                            movement.refunded_quantity >=
+                                                                movement.quantity
+                                                        }
+                                                        onClick={() =>
+                                                            setRefundTarget({
+                                                                sale: movement,
+                                                                description: `${movement.product_name} / ${movement.variant_name}`,
+                                                            })
+                                                        }
+                                                    >
+                                                        <Undo2 />
+                                                        Refund
+                                                    </Button>
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                     {movements.data.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={6}
+                                                colSpan={canRefund ? 7 : 6}
                                                 className="py-12 text-center text-muted-foreground"
                                             >
                                                 No counter sales recorded yet.
@@ -211,6 +262,12 @@ export default function AdminSalesIndex() {
                     </CardContent>
                 </Card>
             </div>
+
+            <RefundSaleDialog
+                target={refundTarget}
+                onClose={() => setRefundTarget(null)}
+                onRefunded={() => void listing.reload()}
+            />
         </>
     );
 }
