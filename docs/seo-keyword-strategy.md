@@ -1,18 +1,29 @@
 # Keyword and page map
 
-This is a page-intent map based on the current site routes, category names and product catalog. It contains no search-volume, difficulty, ranking, or demand claims. Validate query demand, language, and market before rewriting copy or building new landing pages. Each existing URL should serve one main intent.
+Based on the live catalog on 2026-12-29. The phrases are ideas taken from product and collection names. **Search volume, difficulty and rankings are unknown** until Search Console or a keyword tool is connected.
 
-| Existing URL | Page role | Primary intent/topic | Evidence and next step |
+| Page | Main topic | Ideas to check (Albanian) | Ideas to check (English) |
 | --- | --- | --- | --- |
-| `/` | Storefront homepage | Men's clothing at Doren, Prizren | Existing homepage and market language; confirm the location and delivery statements with the business. |
-| `/collections/polos` | Collection | Men's polo shirts | Existing category; add a useful collection explanation using product facts, then confirm demand in Search Console. |
-| `/collections/knitwear` | Collection | Men's knitwear and sweaters | Existing category; use the live catalog's knit and sweater products, not unsupported material claims. |
-| `/collections/shirts` | Collection | Men's shirts | Existing category; distinguish poplin or other styles only when the catalog data supports it. |
-| `/collections/trousers` | Collection | Men's trousers | Existing category; distinguish linen or tailoring only where the relevant product record confirms it. |
-| `/products/{slug}` | Product detail | Specific product name and its verified attributes | Product title, description, currency, SKU, price and stock are drawn from the product record. Do not add reviews, composition, fit, shipping guarantees, or availability claims without evidence. |
-| `?search=...` | Search results | Navigational product lookup | Internal search is `noindex`; do not target search-result URLs as landing pages. |
-| `?page=N` | Paginated collection | Continued collection browsing | Page number stays in its canonical URL when valid; search/filter variations stay out of the sitemap. |
+| `/` | Doren and men's clothing in Prizren | rroba për meshkuj Prizren, veshje për meshkuj Kosovë | men's clothing Prizren |
+| `/collections/t-shirts` | T-shirts and polos | maica për meshkuj, maica oversize, maica polo | men's oversize t-shirts Kosovo |
+| `/collections/shirts` | Shirts | këmisha për meshkuj, këmisha casual | men's casual shirts Kosovo |
+| `/collections/sweaters` | Sweaters | xhempera për meshkuj, xhempera half-zip | men's half-zip sweaters Kosovo |
+| `/collections/jackets` | Jackets | jakne për meshkuj, jakne lëkure, jakne bomber | men's bomber jackets Kosovo |
+| `/collections/jeans` | Jeans | jeans për meshkuj, jeans të zeza | men's black jeans Kosovo |
+| `/collections/sweatshirts`, `/collections/trousers` | Empty | Do not target before they have products | |
+| `/products/...` | One exact product | product name, type and color | |
 
-Current seed data illustrates the above categories with products such as Pima Cotton Polo, Merino Crew Knit, Cotton Poplin Shirt and Tailored Linen Trousers. Seed data is not sufficient proof that those items remain live, in stock, or accurately described in production. Check the catalog before writing recommendations or publishing content.
+## Overlaps to fix
 
-Search Console, analytics reports, customer search data, and approved keyword-provider results are not imported here. Treat any suggested question or long-tail phrase as a hypothesis until verified. Avoid creating more city pages or translations: the project currently provides one storefront language and no verified alternate location or translation pages.
+- `/products/maica-polo` and `/products/polo` have the same name and description. Add the difference, such as the color, to each name.
+- 13 products repeat another product's description. Describe the cut, fabric, fit and care of each one, using only facts you can confirm.
+
+## Rules
+
+- One main intent per page. Search result pages stay out of search engines.
+- No city pages without a real shop or a real difference in delivery.
+- No translated pages until someone who speaks the language has approved the text.
+
+## Questions customers may ask
+
+These need true answers from the owner before publishing: delivery cost and time per country, exchanges and returns, size guide, payment methods, shop address and opening hours.

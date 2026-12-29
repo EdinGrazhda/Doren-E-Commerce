@@ -82,7 +82,7 @@ class SitemapController extends Controller
     }
 
     /**
-     * @return Generator<int, string>
+     * @return Generator<int|string|null, string> Addresses, keyed by last change when it is known.
      */
     private function sectionUrls(string $section, int $page, int $pageSize): Generator
     {
@@ -111,27 +111,28 @@ class SitemapController extends Controller
         }
 
         $products = Product::query()
-            ->select(['id', 'slug'])
+            ->select(['id', 'slug', 'updated_at'])
             ->where('is_active', true)
             ->orderBy('id')
             ->forPage($page, $pageSize)
             ->cursor();
 
         foreach ($products as $product) {
-            yield $this->seoMetadata->absoluteUrl(route('products.show', ['product' => $product->slug], false));
+            yield $product->updated_at?->toAtomString() => $this->seoMetadata->absoluteUrl(route('products.show', ['product' => $product->slug], false));
         }
     }
 
     /**
-     * @param  iterable<string>  $urls
+     * @param  iterable<int|string|null, string>  $urls
      * @return Generator<int, string>
      */
     private function renderUrlSet(iterable $urls): Generator
     {
         yield '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
-        foreach ($urls as $url) {
-            yield '  <url><loc>'.htmlspecialchars($url, ENT_XML1, 'UTF-8').'</loc></url>'."\n";
+        foreach ($urls as $lastModified => $url) {
+            yield '  <url><loc>'.htmlspecialchars($url, ENT_XML1, 'UTF-8').'</loc>'
+                .(is_string($lastModified) ? "<lastmod>{$lastModified}</lastmod>" : '').'</url>'."\n";
         }
 
         yield '</urlset>'."\n";

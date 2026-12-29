@@ -58,6 +58,7 @@ class SeoMetadata
                         'name' => config('seo.site_name'),
                         'url' => $this->canonicalUrl(route('home', [], false)),
                         'logo' => $this->publicImage('/logo/doren-black-logo-removebg-preview.png'),
+                        'sameAs' => config('seo.same_as'),
                     ],
                 ],
             ];
@@ -95,10 +96,11 @@ class SeoMetadata
     {
         $title = $product['name'].' | Doren Menswear';
         $description = Str::limit(
-            trim(strip_tags((string) ($product['description'] ?: 'Discover '.$product['name'].' at Doren Menswear.')))
+            Str::squish(strip_tags((string) ($product['description'] ?: 'Discover '.$product['name'].' at Doren Menswear.')))
                 .' Shop Doren Menswear online from Prizren, Kosovo.',
-            160,
+            159,
             '…',
+            preserveWords: true,
         );
         $path = route('products.show', ['product' => $product['slug']], false);
         $canonical = config('seo.indexing_enabled') ? $this->canonicalUrl($path) : null;
@@ -111,7 +113,6 @@ class SeoMetadata
             '@type' => 'Product',
             '@id' => $this->canonicalUrl($path).'#product',
             'name' => $product['name'],
-            'sku' => $product['sku'],
             'brand' => ['@type' => 'Brand', 'name' => 'Doren'],
             'offers' => [
                 '@type' => 'Offer',
@@ -121,6 +122,10 @@ class SeoMetadata
                 'availability' => 'https://schema.org/'.($product['is_in_stock'] ? 'InStock' : 'OutOfStock'),
             ],
         ];
+
+        if (filled($product['sku'] ?? null)) {
+            $productSchema['sku'] = $product['sku'];
+        }
 
         if (filled($product['description'] ?? null)) {
             $productSchema['description'] = trim(strip_tags((string) $product['description']));
@@ -200,7 +205,7 @@ class SeoMetadata
         $tags = [
             '<title>'.$this->escape($page['title']).'</title>',
             $this->meta('name', 'description', $page['description']),
-            $this->meta('name', 'robots', $page['indexable'] ? 'index,follow' : 'noindex,follow'),
+            $this->meta('name', 'robots', $page['indexable'] ? 'index,follow,max-image-preview:large' : 'noindex,follow'),
             $this->meta('name', 'application-name', config('seo.site_name')),
             '<meta name="apple-mobile-web-app-title" content="Doren">',
             '<meta name="theme-color" content="#050505">',
