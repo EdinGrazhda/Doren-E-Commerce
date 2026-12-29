@@ -7,6 +7,9 @@ set -Eeuo pipefail
 PROJECT="/home/doregcok"
 PHP_BIN="/opt/alt/php84/usr/bin"
 
+# The PHP the website runs on. Unlike PHP_BIN with php-composer.ini, it has GD for images.
+SITE_PHP="/usr/local/bin/php"
+
 # Use Node directly. The npm in ~/nodevenv is a hosting wrapper that looks for
 # package.json in ~/node instead of this project, which makes "npm ci" fail.
 NODE_BIN="/opt/alt/alt-nodejs20/root/usr/bin"
@@ -64,7 +67,7 @@ main() {
     rsync -a --exclude='.well-known' --exclude='cgi-bin' public/ public_html/
 
     step "Creating missing image thumbnails"
-    php artisan images:thumbnails
+    env -u PHPRC "$SITE_PHP" artisan images:thumbnails
 
     # Config and routes are cached for speed, so .env changes need a new deploy.
     step "Refreshing caches"
