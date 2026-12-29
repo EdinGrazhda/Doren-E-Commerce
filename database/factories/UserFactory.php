@@ -83,7 +83,7 @@ class UserFactory extends Factory
         return $this->afterCreating(function (User $user): void {
             $role = Role::findOrCreate('employee');
             $role->givePermissionTo(collect([
-                'orders.create', 'orders.read', 'orders.update', 'orders.delete',
+                'orders.create', 'orders.read', 'orders.update',
                 'products.create', 'products.read', 'products.update',
                 'inventory.create', 'inventory.read', 'inventory.update', 'inventory.delete',
             ])->map(fn (string $permission): Permission => Permission::findOrCreate($permission)));

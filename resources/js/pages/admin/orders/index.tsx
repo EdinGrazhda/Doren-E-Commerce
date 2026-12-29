@@ -1,4 +1,4 @@
-import { Head, Link, useHttp } from '@inertiajs/react';
+import { Head, Link, useHttp, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -71,6 +71,9 @@ type OrderFormData = {
 };
 
 export default function AdminOrdersIndex() {
+    const { auth } = usePage().props;
+    const canDelete =
+        auth.user.permissions?.includes('orders.delete') ?? false;
     const [editingOrder, setEditingOrder] = useState<Order | null>(null);
     const [ordersPageUrl, setOrdersPageUrl] = useState(ordersApiIndex.url());
     const listing = useAdminApi<Props>(ordersPageUrl);
@@ -256,16 +259,18 @@ export default function AdminOrdersIndex() {
                                                     >
                                                         Edit
                                                     </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            deleteOrder(order)
-                                                        }
-                                                    >
-                                                        <Trash2 />
-                                                        Delete
-                                                    </Button>
+                                                    {canDelete && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                deleteOrder(order)
+                                                            }
+                                                        >
+                                                            <Trash2 />
+                                                            Delete
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
