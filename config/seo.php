@@ -14,6 +14,10 @@ return [
         'jeans' => 'Xhinse',
     ],
     'same_as' => ['https://www.instagram.com/doren.ks/'],
+    'activity' => [
+        'timezone' => 'Europe/Belgrade',
+        'keep_days' => 365,
+    ],
     'audit' => [
         'enabled' => (bool) env('SEO_AUDIT_ENABLED', false),
         'product_limit' => (int) env('SEO_AUDIT_PRODUCT_LIMIT', 1000),

@@ -116,7 +116,7 @@ const adminNavSections: AdminNavSection[] = [
         title: 'Configuration',
         items: [
             {
-                title: 'SEO audits',
+                title: 'SEO & activity',
                 permission: 'seo.read',
                 href: seoIndex(),
                 icon: SearchCheck,

@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Images\ImageUploadFailed;
+use App\Http\Middleware\CountCrawlerVisits;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -43,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            CountCrawlerVisits::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
