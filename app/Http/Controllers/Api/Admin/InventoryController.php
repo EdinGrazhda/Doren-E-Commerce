@@ -72,11 +72,14 @@ class InventoryController extends Controller
                 'note',
                 'created_at',
             ])
-            ->with('user:id,name')
+            ->with(['user:id,name', 'variant:id,product_id,image_url', 'variant.product:id,primary_image_url'])
             ->when($type !== null, fn ($query) => $query->where('type', $type))
             ->latest()
             ->paginate(10, pageName: 'movement_page')
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (InventoryMovement $movement): InventoryMovement => $movement
+                ->setAttribute('image_url', $movement->variant?->image_url ?? $movement->variant?->product?->primary_image_url)
+                ->unsetRelation('variant'));
 
         $metrics = ProductVariant::query()
             ->whereHas('product')

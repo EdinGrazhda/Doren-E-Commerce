@@ -320,3 +320,20 @@ test('inventory movement input is strictly validated', function (array $payload,
         'reference',
     ],
 ]);
+
+test('counter sales include the product image', function () {
+    $product = Product::factory()->create(['primary_image_url' => 'https://example.test/product.webp']);
+    $withOwnImage = ProductVariant::factory()->for($product)->create(['image_url' => 'https://example.test/variant.webp']);
+    $withoutImage = ProductVariant::factory()->for($product)->create(['image_url' => null]);
+    InventoryMovement::factory()->sold()->for($withOwnImage, 'variant')->create(['created_at' => now()]);
+    InventoryMovement::factory()->sold()->for($withoutImage, 'variant')->create(['created_at' => now()->subMinute()]);
+    InventoryMovement::factory()->sold()->create(['product_variant_id' => null, 'created_at' => now()->subMinutes(2)]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->getJson(route('api.admin.inventory.index', ['type' => InventoryMovementType::Sold->value]))
+        ->assertSuccessful()
+        ->assertJsonPath('data.movements.data.0.image_url', 'https://example.test/variant.webp')
+        ->assertJsonPath('data.movements.data.1.image_url', 'https://example.test/product.webp')
+        ->assertJsonPath('data.movements.data.2.image_url', null)
+        ->assertJsonMissingPath('data.movements.data.0.variant');
+});
