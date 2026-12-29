@@ -225,6 +225,8 @@ function productsListingUrl(search: string, page?: string): string {
 
 export default function AdminProductsIndex() {
     const { auth } = usePage().props;
+    const canEdit =
+        auth.user.permissions?.includes('products.update') ?? false;
     const canDelete =
         auth.user.permissions?.includes('products.delete') ?? false;
     const [open, setOpen] = useState(false);
@@ -1360,9 +1362,11 @@ export default function AdminProductsIndex() {
                                         <th className="py-3 text-right font-medium">
                                             Price
                                         </th>
-                                        <th className="py-3 text-right font-medium">
-                                            Actions
-                                        </th>
+                                        {(canEdit || canDelete) && (
+                                            <th className="py-3 text-right font-medium">
+                                                Actions
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1469,39 +1473,43 @@ export default function AdminProductsIndex() {
                                                     product.currency,
                                                 )}
                                             </td>
-                                            <td className="py-3">
-                                                <div className="flex justify-end gap-2">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            void openEditDialog(
-                                                                product,
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            editRequest.processing
-                                                        }
-                                                    >
-                                                        <Edit />
-                                                        Edit
-                                                    </Button>
-                                                    {canDelete && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="destructive"
-                                                            onClick={() =>
-                                                                deleteProduct(
-                                                                    product,
-                                                                )
-                                                            }
-                                                        >
-                                                            <Trash2 />
-                                                            Delete
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </td>
+                                            {(canEdit || canDelete) && (
+                                                <td className="py-3">
+                                                    <div className="flex justify-end gap-2">
+                                                        {canEdit && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    void openEditDialog(
+                                                                        product,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    editRequest.processing
+                                                                }
+                                                            >
+                                                                <Edit />
+                                                                Edit
+                                                            </Button>
+                                                        )}
+                                                        {canDelete && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="destructive"
+                                                                onClick={() =>
+                                                                    deleteProduct(
+                                                                        product,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash2 />
+                                                                Delete
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                 </tbody>

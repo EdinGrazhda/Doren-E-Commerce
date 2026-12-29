@@ -59,7 +59,6 @@ test('employee inertia props only contain commerce permissions', function () {
                 'orders.update',
                 'products.create',
                 'products.read',
-                'products.update',
             ]));
 });
 
@@ -86,6 +85,16 @@ test('employees can update orders but not delete them', function () {
     $this->assertModelExists($order);
 
     expect($employee->can('orders.update'))->toBeTrue();
+});
+
+test('employees cannot edit existing products', function () {
+    $product = Product::factory()->create(['name' => 'Linen shirt']);
+
+    $this->actingAs(User::factory()->employee()->create())
+        ->putJson(route('api.admin.products.update', $product), ['name' => 'Changed'])
+        ->assertForbidden();
+
+    expect($product->refresh()->name)->toBe('Linen shirt');
 });
 
 test('employees can still choose a category in the product form', function () {
