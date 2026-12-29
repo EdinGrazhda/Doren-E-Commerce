@@ -41,6 +41,10 @@ main() {
     step "Installing Composer dependencies"
     php -c "$PHPRC" composer.phar install --no-dev --optimize-autoloader --no-interaction
 
+    # The routes saved by the last deploy would hide new ones from the build.
+    step "Clearing old caches"
+    php artisan optimize:clear
+
     # Before the build, so the new code does not wait minutes for its columns.
     step "Running migrations"
     php artisan migrate --force
