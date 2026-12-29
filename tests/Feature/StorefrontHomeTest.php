@@ -327,3 +327,26 @@ test('storefront home searches active products by catalog text', function () {
             ->where('newInProducts.data.0.name', 'Midnight Merino Sweater')
         );
 });
+
+test('collection pages list every visible category so shoppers can switch', function () {
+    $categories = ProductCategory::factory()->count(6)->create();
+
+    $this->get(route('collections.show', $categories->last()))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activeCategory.slug', $categories->last()->slug)
+            ->has('categories', 4)
+            ->has('storefrontCategories', 6)
+        );
+});
+
+test('a category without products still opens with an empty product list', function () {
+    $category = ProductCategory::factory()->create();
+
+    $this->get(route('collections.show', $category))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activeCategory.slug', $category->slug)
+            ->has('newInProducts.data', 0)
+        );
+});

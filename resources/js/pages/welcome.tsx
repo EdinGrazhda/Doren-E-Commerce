@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import BrandLogo from '@/components/brand-logo';
+import StorefrontCategoryBar from '@/components/storefront-category-bar';
 import StorefrontNavigation from '@/components/storefront-navigation';
 import { cart as cartRoute } from '@/routes';
 import { home } from '@/routes';
@@ -196,6 +197,10 @@ function bannerTitleLines(title: string, fallback: string): string[] {
 
 function categoryHref(categorySlug: string) {
     return showCollection.url(categorySlug);
+}
+
+function isListingPath(path: string): boolean {
+    return path === home.url() || path.startsWith(categoryHref(''));
 }
 
 function productPageHref(
@@ -524,7 +529,7 @@ function ProductRail({
     return (
         <section
             id={id}
-            className="mx-auto max-w-[1158px] border-t border-[#ddd6ca] px-6 py-7"
+            className="mx-auto max-w-[1158px] scroll-mt-(--listing-offset) border-t border-[#ddd6ca] px-6 py-7 lg:scroll-mt-[68px]"
         >
             <div className="flex items-center justify-between gap-4">
                 <h2 className="text-[14px] font-bold tracking-[0.08em] uppercase">
@@ -663,6 +668,27 @@ export default function Welcome({
     const [isSearchOpen, setIsSearchOpen] = useState(search !== '');
     const [searchValue, setSearchValue] = useState(search);
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const [pendingUrl, setPendingUrl] = useState<URL | null>(null);
+
+    useEffect(() => {
+        const removeStartListener = router.on('start', ({ detail }) => {
+            const { url } = detail.visit;
+
+            if (isListingPath(url.pathname)) {
+                setPendingUrl(url);
+            }
+        });
+        const removeFinishListener = router.on('finish', ({ detail }) => {
+            setPendingUrl((current) =>
+                current?.href === detail.visit.url.href ? null : current,
+            );
+        });
+
+        return () => {
+            removeStartListener();
+            removeFinishListener();
+        };
+    }, []);
 
     useEffect(() => {
         if (!isSearchOpen) {
@@ -725,7 +751,6 @@ export default function Welcome({
                             activeCategorySlug={activeCategory?.slug}
                             isNewInActive={!activeCategory && !search}
                             mobile
-                            preserveScroll
                         />
 
                         <Link
@@ -738,7 +763,6 @@ export default function Welcome({
                         <StorefrontNavigation
                             activeCategorySlug={activeCategory?.slug}
                             isNewInActive={!activeCategory && !search}
-                            preserveScroll
                         />
 
                         <div className="flex items-center gap-3">
@@ -821,63 +845,35 @@ export default function Welcome({
                         <HeroCarousel banners={heroBanners} />
                     )}
 
-                    {activeCategory && !search && (
-                        <section className="mx-auto max-w-[1158px] px-6 pt-12 pb-6">
-                            <p className="text-[10px] font-bold tracking-[0.14em] text-[#8d6b35] uppercase">
-                                Doren · Prizren, Kosovo
-                            </p>
-                            <h1 className="mt-3 [font-family:Georgia,_serif] text-[38px] leading-tight sm:text-[48px]">
-                                Men's {activeCategory.name}
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#655f55]">
-                                {activeCategory.description ??
-                                    `Explore Doren men's ${activeCategory.name.toLowerCase()}.`}{' '}
-                                Delivery to Kosovo, Albania and North Macedonia.
-                            </p>
-                        </section>
-                    )}
-
                     {search && (
                         <h1 className="mx-auto max-w-[1158px] px-6 pt-10 [font-family:Georgia,_serif] text-[32px]">
                             Search results for “{search}”
                         </h1>
                     )}
 
-                    {categories.length > 0 && (
+                    {!activeCategory && categories.length > 0 && (
                         <section
                             id="shop-by-category"
-                            className="mx-auto max-w-[1158px] px-6 py-7"
+                            className="mx-auto max-w-[1158px] scroll-mt-[68px] px-6 py-7"
                         >
                             <h2 className="text-center text-[14px] font-bold tracking-[0.08em] uppercase">
                                 Shop By Category
                             </h2>
-                            {!activeCategory && !search && (
+                            {!search && (
                                 <p className="mt-3 text-center text-sm text-[#655f55]">
                                     Doren menswear from Prizren, Kosovo, with
                                     delivery to Kosovo, Albania and North
                                     Macedonia.
                                 </p>
                             )}
-                            {activeCategory && (
-                                <div className="mt-3 flex justify-center">
-                                    <Link
-                                        href={home()}
-                                        preserveScroll
-                                        className="inline-flex h-8 items-center border border-[#d6cec0] bg-[#f8f4ed] px-4 text-[10px] font-bold tracking-[0.1em] uppercase"
-                                    >
-                                        Clear {activeCategory.name}
-                                    </Link>
-                                </div>
-                            )}
-                            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                                 {categories.map((category, index) => (
                                     <Link
                                         key={category.id}
                                         id={category.slug}
                                         href={categoryHref(category.slug)}
                                         prefetch
-                                        preserveScroll
-                                        className={`group relative aspect-[1.27] overflow-hidden bg-[#ded7cc] ring-offset-2 ring-offset-[#f5f1e9] ${activeCategory?.slug === category.slug ? 'ring-2 ring-[#151513]' : ''}`}
+                                        className="group relative aspect-[1.27] overflow-hidden bg-[#ded7cc]"
                                     >
                                         <CategoryCardImage
                                             key={category.image_url ?? ''}
@@ -900,43 +896,96 @@ export default function Welcome({
                         </section>
                     )}
 
-                    <ProductRail
-                        id="new-in"
-                        title={
-                            search
-                                ? `Search results for “${search}”`
-                                : activeCategory
-                                  ? `${activeCategory.name} Products`
-                                  : 'New In'
+                    <div
+                        className={
+                            activeCategory
+                                ? '[--listing-offset:128px]'
+                                : '[--listing-offset:68px]'
                         }
-                        products={newInProducts.data}
-                    />
-                    {search && newInProducts.data.length === 0 && (
-                        <section
-                            id="new-in"
-                            className="mx-auto max-w-[1158px] border-t border-[#ddd6ca] px-6 py-14 text-center"
+                    >
+                        {activeCategory && (
+                            <StorefrontCategoryBar
+                                activeCategorySlug={activeCategory.slug}
+                                pendingPath={pendingUrl?.pathname}
+                            />
+                        )}
+                        <div
+                            aria-busy={pendingUrl !== null}
+                            className={`transition-opacity duration-200 ${pendingUrl ? 'opacity-40' : ''}`}
                         >
-                            <h2 className="text-[14px] font-bold tracking-[0.08em] uppercase">
-                                No products found
-                            </h2>
-                            <p className="mt-2 text-sm text-[#655f55]">
-                                Try another name, description, or product code.
-                            </p>
-                        </section>
-                    )}
-                    <ProductPagination
-                        pagination={newInProducts}
-                        categorySlug={activeCategory?.slug}
-                        search={search}
-                    />
-                    {!search && (
-                        <ProductRail
-                            id="best-sellers"
-                            title="Best Sellers"
-                            products={bestSellerProducts}
-                            featuredBadges
-                        />
-                    )}
+                            {activeCategory && !search && (
+                                <section className="mx-auto max-w-[1158px] px-6 pt-6 pb-6 lg:pt-12">
+                                    <p className="text-[10px] font-bold tracking-[0.14em] text-[#8d6b35] uppercase">
+                                        Doren · Prizren, Kosovo
+                                    </p>
+                                    <h1 className="mt-3 [font-family:Georgia,_serif] text-[38px] leading-tight sm:text-[48px]">
+                                        Men's {activeCategory.name}
+                                    </h1>
+                                    <p className="mt-3 max-w-2xl text-sm leading-6 text-[#655f55]">
+                                        {activeCategory.description ??
+                                            `Explore Doren men's ${activeCategory.name.toLowerCase()}.`}{' '}
+                                        Delivery to Kosovo, Albania and North
+                                        Macedonia.
+                                    </p>
+                                </section>
+                            )}
+                            <ProductRail
+                                id="new-in"
+                                title={
+                                    search
+                                        ? `Search results for “${search}”`
+                                        : activeCategory
+                                          ? `${activeCategory.name} Products`
+                                          : 'New In'
+                                }
+                                products={newInProducts.data}
+                            />
+                            {search && newInProducts.data.length === 0 && (
+                                <section
+                                    id="new-in"
+                                    className="mx-auto max-w-[1158px] border-t border-[#ddd6ca] px-6 py-14 text-center"
+                                >
+                                    <h2 className="text-[14px] font-bold tracking-[0.08em] uppercase">
+                                        No products found
+                                    </h2>
+                                    <p className="mt-2 text-sm text-[#655f55]">
+                                        Try another name, description, or
+                                        product code.
+                                    </p>
+                                </section>
+                            )}
+                            {activeCategory &&
+                                !search &&
+                                newInProducts.data.length === 0 && (
+                                    <section
+                                        id="new-in"
+                                        className="mx-auto max-w-[1158px] border-t border-[#ddd6ca] px-6 py-14 text-center"
+                                    >
+                                        <h2 className="text-[14px] font-bold tracking-[0.08em] uppercase">
+                                            No {activeCategory.name} available
+                                            right now
+                                        </h2>
+                                        <p className="mt-2 text-sm text-[#655f55]">
+                                            Choose another category from the
+                                            menu above.
+                                        </p>
+                                    </section>
+                                )}
+                            <ProductPagination
+                                pagination={newInProducts}
+                                categorySlug={activeCategory?.slug}
+                                search={search}
+                            />
+                            {!search && (
+                                <ProductRail
+                                    id="best-sellers"
+                                    title="Best Sellers"
+                                    products={bestSellerProducts}
+                                    featuredBadges
+                                />
+                            )}
+                        </div>
+                    </div>
 
                     <BottomCampaign banner={banners.bottom} />
 
@@ -982,8 +1031,8 @@ export default function Welcome({
                             Stay in style
                         </h2>
                         <p className="mt-2 text-[12px] text-[#4f493f]">
-                            Follow Doren on Instagram for new arrivals and
-                            style inspiration.
+                            Follow Doren on Instagram for new arrivals and style
+                            inspiration.
                         </p>
                         <a
                             href={instagramUrl}
@@ -1023,11 +1072,15 @@ export default function Welcome({
                             </h3>
                             <ul className="mt-3 grid gap-1 text-[11px] leading-5 text-[#c9c5bb]">
                                 <li>
-                                    <Link href={`${home.url()}#new-in`}>New In</Link>
+                                    <Link href={`${home.url()}#new-in`}>
+                                        New In
+                                    </Link>
                                 </li>
                                 {categories.map((category) => (
                                     <li key={category.id}>
-                                        <Link href={showCollection(category.slug)}>
+                                        <Link
+                                            href={showCollection(category.slug)}
+                                        >
                                             {category.name}
                                         </Link>
                                     </li>
