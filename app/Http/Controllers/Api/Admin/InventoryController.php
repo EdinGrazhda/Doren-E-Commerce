@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Actions\Images\ImageThumbnail;
 use App\Actions\Inventory\RecordInventoryMovement;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreInventoryMovementRequest;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 
 class InventoryController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ImageThumbnail $imageThumbnail): JsonResponse
     {
         $search = Str::limit($request->string('search')->trim()->value(), 100, '');
         $status = $request->string('status')->value();
@@ -53,7 +54,11 @@ class InventoryController extends Controller
             ->orderBy('product_id')
             ->orderBy('id')
             ->paginate(15, pageName: 'variant_page')
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (ProductVariant $variant): ProductVariant => $variant->setAttribute(
+                'thumbnail_url',
+                $imageThumbnail->url($variant->image_url ?? $variant->product->primary_image_url, ImageThumbnail::RowWidth),
+            ));
 
         $movements = InventoryMovement::query()
             ->select([
@@ -72,11 +77,17 @@ class InventoryController extends Controller
                 'note',
                 'created_at',
             ])
-            ->with('user:id,name')
+            ->with(['user:id,name', 'variant:id,product_id,image_url', 'variant.product:id,primary_image_url'])
             ->when($type !== null, fn ($query) => $query->where('type', $type))
             ->latest()
             ->paginate(10, pageName: 'movement_page')
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (InventoryMovement $movement): InventoryMovement => $movement
+                ->setAttribute('image_url', $imageThumbnail->url(
+                    $movement->variant->image_url ?? $movement->variant?->product?->primary_image_url,
+                    ImageThumbnail::RowWidth,
+                ))
+                ->unsetRelation('variant'));
 
         $metrics = ProductVariant::query()
             ->whereHas('product')

@@ -25,6 +25,7 @@ type StoreCategory = {
     slug: string;
     description: string | null;
     image_url: string | null;
+    thumbnail_url: string | null;
 };
 
 type StoreProduct = {
@@ -36,6 +37,7 @@ type StoreProduct = {
     campaign: { id: number; name: string } | null;
     currency: string;
     image_url: string | null;
+    thumbnail_url: string | null;
     is_featured: boolean;
     category: {
         id: number;
@@ -123,7 +125,7 @@ function CategoryCardImage({
             ? bluzaCategoryImage
             : imageFor(null, index);
     const [source, setSource] = useState<string | null>(
-        category.image_url || fallbackImage,
+        category.thumbnail_url || fallbackImage,
     );
 
     if (!source) {
@@ -435,11 +437,12 @@ function ProductCard({
             <div className="relative aspect-[0.91] overflow-hidden bg-[#ded7cc]">
                 <Link
                     href={showProduct(product.slug)}
+                    prefetch
                     className="block h-full w-full"
                     aria-label={`View ${product.name}`}
                 >
                     <img
-                        src={imageFor(product.image_url, index)}
+                        src={imageFor(product.thumbnail_url, index)}
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
@@ -462,6 +465,7 @@ function ProductCard({
             <div className="mt-3">
                 <Link
                     href={showProduct(product.slug)}
+                    prefetch
                     className="block truncate text-[13px] leading-tight font-medium"
                 >
                     {product.name}
@@ -871,6 +875,7 @@ export default function Welcome({
                                         key={category.id}
                                         id={category.slug}
                                         href={categoryHref(category.slug)}
+                                        prefetch
                                         preserveScroll
                                         className={`group relative aspect-[1.27] overflow-hidden bg-[#ded7cc] ring-offset-2 ring-offset-[#f5f1e9] ${activeCategory?.slug === category.slug ? 'ring-2 ring-[#151513]' : ''}`}
                                     >

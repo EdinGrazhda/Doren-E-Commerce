@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import {
     ArrowUpFromLine,
+    Boxes,
     CircleDollarSign,
     ReceiptText,
     Undo2,
@@ -43,6 +44,7 @@ type SalesMovement = {
     product_name: string;
     variant_name: string;
     sku: string;
+    image_url: string | null;
     reference: string | null;
     user: {
         id: number;
@@ -197,12 +199,37 @@ export default function AdminSalesIndex() {
                                                 )}
                                             </td>
                                             <td className="py-3 pr-4">
-                                                <div className="font-medium">
-                                                    {movement.product_name}
-                                                </div>
-                                                <div className="text-xs text-muted-foreground">
-                                                    {movement.variant_name} /{' '}
-                                                    {movement.sku}
+                                                <div className="flex items-center gap-3">
+                                                    <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
+                                                        {movement.image_url ? (
+                                                            <img
+                                                                src={
+                                                                    movement.image_url
+                                                                }
+                                                                alt=""
+                                                                width={56}
+                                                                height={56}
+                                                                loading="lazy"
+                                                                decoding="async"
+                                                                className="size-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <Boxes className="size-4 text-muted-foreground" />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="font-medium">
+                                                            {
+                                                                movement.product_name
+                                                            }
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {
+                                                                movement.variant_name
+                                                            }{' '}
+                                                            / {movement.sku}
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </td>
                                             <td className="py-3 pr-4 text-muted-foreground">

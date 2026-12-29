@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Images\ImageThumbnail;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\ProductCampaignPrice;
@@ -14,6 +15,7 @@ class ProductShowController extends Controller
     public function __construct(
         private readonly ProductCampaignPrice $campaignPrice,
         private readonly SeoMetadata $seoMetadata,
+        private readonly ImageThumbnail $imageThumbnail,
     ) {}
 
     public function __invoke(Product $product): Response
@@ -154,6 +156,7 @@ class ProductShowController extends Controller
             'campaign' => $pricing['campaign'],
             'currency' => $product->currency,
             'image_url' => $product->primary_image_url,
+            'thumbnail_url' => $this->imageThumbnail->url($product->primary_image_url, ImageThumbnail::CardWidth),
             'is_featured' => $product->is_featured,
             'colors' => $product->variants
                 ->where('is_active', true)

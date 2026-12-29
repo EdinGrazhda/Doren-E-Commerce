@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Images\ImageThumbnail;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\StorefrontBanner;
@@ -17,6 +18,7 @@ class HomeController extends Controller
     public function __construct(
         private readonly ProductCampaignPrice $campaignPrice,
         private readonly SeoMetadata $seoMetadata,
+        private readonly ImageThumbnail $imageThumbnail,
     ) {}
 
     public function __invoke(Request $request, ?ProductCategory $category = null): Response
@@ -54,6 +56,7 @@ class HomeController extends Controller
                 'slug' => $category->slug,
                 'description' => $category->description,
                 'image_url' => $category->products->first()?->primary_image_url,
+                'thumbnail_url' => $this->imageThumbnail->url($category->products->first()?->primary_image_url, ImageThumbnail::CardWidth),
             ]);
 
         $storefrontCategories = $categories
@@ -184,6 +187,7 @@ class HomeController extends Controller
             'campaign' => $pricing['campaign'],
             'currency' => $product->currency,
             'image_url' => $product->primary_image_url,
+            'thumbnail_url' => $this->imageThumbnail->url($product->primary_image_url, ImageThumbnail::CardWidth),
             'is_featured' => $product->is_featured,
             'category' => $product->category ? [
                 'id' => $product->category->id,
