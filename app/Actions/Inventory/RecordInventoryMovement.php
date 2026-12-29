@@ -8,6 +8,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 class RecordInventoryMovement
 {
@@ -20,6 +21,10 @@ class RecordInventoryMovement
         ?string $reference,
         ?string $note,
     ): InventoryMovement {
+        if ($type === InventoryMovementType::Refunded) {
+            throw new InvalidArgumentException('Refunds must be recorded with RefundCounterSale.');
+        }
+
         return DB::transaction(function () use (
             $user,
             $variantId,

@@ -26,7 +26,7 @@ class StoreInventoryMovementRequest extends FormRequest
     {
         return [
             'product_variant_id' => ['required', 'integer', Rule::exists('product_variants', 'id')],
-            'type' => ['required', Rule::enum(InventoryMovementType::class)],
+            'type' => ['required', Rule::enum(InventoryMovementType::class)->except(InventoryMovementType::Refunded)],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
             'unit_amount_cents' => ['nullable', 'integer', 'min:0', 'max:99999999'],
             'reference' => ['nullable', 'string', 'max:80'],

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\CampaignController;
 use App\Http\Controllers\Api\Admin\CustomerController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\InventoryController;
+use App\Http\Controllers\Api\Admin\InventoryRefundController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PermissionController;
 use App\Http\Controllers\Api\Admin\ProductCategoryController;
@@ -38,6 +39,10 @@ Route::middleware(['auth:sanctum', 'verified', 'role:admin|employee', 'throttle:
         Route::apiResource('products', ProductController::class)->only('destroy')->middleware('permission:products.delete');
         Route::apiResource('inventory', InventoryController::class)->only('index')->middleware('permission:inventory.read');
         Route::apiResource('inventory', InventoryController::class)->only('store')->middleware('permission:inventory.create');
+        Route::middleware('admin')->group(function (): void {
+            Route::get('/inventory/{productVariant}/refundable-sales', [InventoryRefundController::class, 'index'])->name('inventory.refundable-sales');
+            Route::post('/inventory/{inventoryMovement}/refunds', [InventoryRefundController::class, 'store'])->name('inventory.refunds.store');
+        });
         Route::apiResource('categories', ProductCategoryController::class)
             ->only('index')->middleware('permission:categories.read')
             ->parameters(['categories' => 'productCategory']);

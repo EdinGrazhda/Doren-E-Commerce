@@ -39,6 +39,7 @@ class InventoryController extends Controller
             ])
             ->whereHas('product')
             ->with('product:id,name,sku,price_cents,currency,primary_image_url,is_active')
+            ->withExists(['inventoryMovements as has_refundable_sales' => fn ($query) => $query->unrefundedSales()])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('sku', 'like', "%{$search}%")
@@ -61,6 +62,7 @@ class InventoryController extends Controller
                 'user_id',
                 'type',
                 'quantity',
+                'refunded_quantity',
                 'balance_after',
                 'unit_amount_cents',
                 'product_name',
@@ -85,10 +87,10 @@ class InventoryController extends Controller
             ->firstOrFail();
 
         $todaySales = InventoryMovement::query()
-            ->where('type', InventoryMovementType::Sold)
+            ->unrefundedSales()
             ->whereDate('created_at', today())
-            ->selectRaw('COALESCE(SUM(quantity), 0) as quantity')
-            ->selectRaw('COALESCE(SUM(quantity * unit_amount_cents), 0) as revenue_cents')
+            ->selectRaw('COALESCE(SUM(quantity - refunded_quantity), 0) as quantity')
+            ->selectRaw('COALESCE(SUM((quantity - refunded_quantity) * unit_amount_cents), 0) as revenue_cents')
             ->firstOrFail();
 
         return response()->json([
