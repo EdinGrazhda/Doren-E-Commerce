@@ -69,6 +69,7 @@ type RelatedProduct = {
     price_cents: number;
     currency: string;
     image_url: string | null;
+    thumbnail_url: string | null;
     is_featured: boolean;
     colors: ProductColor[];
 };
@@ -123,11 +124,12 @@ function ProductTile({
             <div className="relative aspect-[0.91] overflow-hidden bg-[#ded7cc]">
                 <Link
                     href={showProduct(product.slug)}
+                    prefetch
                     className="block h-full w-full"
                     aria-label={`View ${product.name}`}
                 >
                     <img
-                        src={imageFor(product.image_url, index)}
+                        src={imageFor(product.thumbnail_url, index)}
                         alt={product.name}
                         loading="lazy"
                         decoding="async"

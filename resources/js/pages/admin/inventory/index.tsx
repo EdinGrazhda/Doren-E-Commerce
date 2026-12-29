@@ -66,6 +66,7 @@ type ProductVariant = {
     color_name: string;
     color_hex: string | null;
     image_url: string | null;
+    thumbnail_url: string | null;
     price_cents: number | null;
     stock_quantity: number;
     reserved_quantity: number;
@@ -446,9 +447,7 @@ export default function AdminInventoryIndex() {
                                 </thead>
                                 <tbody>
                                     {variants.data.map((variant) => {
-                                        const imageUrl =
-                                            variant.image_url ??
-                                            variant.product?.primary_image_url;
+                                        const imageUrl = variant.thumbnail_url;
                                         const available = Math.max(
                                             variant.stock_quantity -
                                                 variant.reserved_quantity,

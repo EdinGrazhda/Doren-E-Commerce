@@ -13,6 +13,8 @@ class StoreOptimizedImage
 
     private const int WebpQuality = 82;
 
+    public function __construct(private readonly ImageThumbnail $imageThumbnail) {}
+
     public function handle(UploadedFile $uploadedImage, string $directory): string
     {
         if (! function_exists('imagewebp') || (imagetypes() & IMG_WEBP) === 0) {
@@ -45,6 +47,10 @@ class StoreOptimizedImage
 
         if (! Storage::disk('public')->put($path, $webpContents)) {
             throw new ImageUploadFailed('image_storage_failed', 'The optimized image could not be stored.');
+        }
+
+        if (in_array($directory, ImageThumbnail::Directories, true)) {
+            rescue(fn (): bool => $this->imageThumbnail->generate($path));
         }
 
         return Storage::disk('public')->url($path);

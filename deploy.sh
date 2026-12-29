@@ -63,8 +63,13 @@ main() {
     rsync -a public/build/assets/ public_html/build/assets/
     rsync -a --exclude='.well-known' --exclude='cgi-bin' public/ public_html/
 
-    step "Clearing caches"
+    step "Creating missing image thumbnails"
+    php artisan images:thumbnails
+
+    # Config and routes are cached for speed, so .env changes need a new deploy.
+    step "Refreshing caches"
     php artisan optimize:clear
+    php artisan optimize
 
     echo
     echo "=== Deploy completed: $(git log -1 --format='%h %s') ==="
