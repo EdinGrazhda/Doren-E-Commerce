@@ -17,6 +17,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductShowController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\VisitController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -34,6 +35,11 @@ Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 Route::get('/checkout/thank-you/{order:order_number}', [CheckoutController::class, 'thankYou'])
     ->name('checkout.thank-you');
+// Without the session, so counting a visit can never overwrite the shopping bag.
+Route::post('/visits', VisitController::class)
+    ->withoutMiddleware('web')
+    ->middleware('throttle:60,1')
+    ->name('visits.store');
 Route::get('/products/{product:slug}', ProductShowController::class)->name('products.show');
 
 Route::middleware(['auth', 'verified', 'role:admin|employee'])

@@ -7,12 +7,16 @@ use App\Models\SeoAuditRun;
 use App\Models\User;
 use App\Services\AuditSeoCatalog;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function () {
+    // The page audit must never reach the internet from a test. Inertia checks its own local server.
+    Http::preventStrayRequests();
+    Http::allowStrayRequests(['http://127.0.0.1:13714/*']);
     config([
         'seo.canonical_url' => 'https://shop.example.com',
         'seo.audit.product_limit' => 1000,
@@ -35,8 +39,8 @@ test('SEO administration rejects guests customers unverified admins and unauthor
     expect(SeoAuditRun::count())->toBe(0);
 });
 
-test('admins can load the SEO page and queue an audit without accepting caller supplied findings', function () {
-    Queue::fake();
+test('admins can load the SEO page and start an audit that needs no queue worker', function () {
+    Bus::fake();
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)->get(route('dashboard.seo.index'))
@@ -52,7 +56,7 @@ test('admins can load the SEO page and queue an audit without accepting caller s
 
     $run = SeoAuditRun::sole();
     expect($run->triggered_by)->toBe($admin->id);
-    Queue::assertPushed(RunSeoAudit::class, fn (RunSeoAudit $job): bool => $job->auditRunId === $run->id);
+    Bus::assertDispatchedAfterResponse(RunSeoAudit::class, fn (RunSeoAudit $job): bool => $job->auditRunId === $run->id);
 });
 
 test('employees with read permission can view bounded history but cannot start audits', function () {
@@ -179,4 +183,13 @@ test('the scheduler empties the database queue without overlapping', function ()
     expect($event->filtersPass(app()))->toBeFalse();
     config(['queue.default' => 'database']);
     expect($event->filtersPass(app()))->toBeTrue();
+});
+
+test('a check that stopped halfway is shown as failed so a new one can start', function () {
+    $stuck = SeoAuditRun::factory()->create(['status' => 'running', 'created_at' => now()->subMinutes(11)]);
+    $active = SeoAuditRun::factory()->create(['status' => 'running', 'created_at' => now()->subMinute()]);
+
+    $this->actingAs(User::factory()->admin()->create())->getJson(route('api.admin.seo.index'))->assertOk();
+
+    expect($stuck->fresh()->status)->toBe('failed')->and($active->fresh()->status)->toBe('running');
 });

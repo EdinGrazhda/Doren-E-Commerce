@@ -74,7 +74,7 @@ test('the page audit never leaves the public site', function (string $origin) {
 
     expect(app(AuditSeoPages::class)->run())->toBe([]);
     Http::assertNothingSent();
-})->with(['http://127.0.0.1', 'http://localhost', 'https://169.254.169.254', 'https://10.0.0.5', 'https://user:pass@shop.example.test', 'file:///etc/passwd']);
+})->with(['http://127.0.0.1', 'http://localhost', 'https://169.254.169.254', 'https://10.0.0.5', 'https://user:pass@shop.example.test', 'https://user@shop.example.test', 'file:///etc/passwd']);
 
 test('the home page title uses the main albanian keyword', function () {
     $this->get(route('home'))->assertSee('Butik për Meshkuj në Prizren | Doren Menswear</title>', false);

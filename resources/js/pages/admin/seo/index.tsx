@@ -1,8 +1,9 @@
 import { Head, useHttp, usePage } from '@inertiajs/react';
-import { CircleAlert, Play, RefreshCw, SearchCheck } from 'lucide-react';
+import { CircleAlert, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { AdminApiState } from '@/components/admin-api-state';
+import { StorefrontActivity } from '@/components/storefront-activity';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,9 +53,11 @@ export default function AdminSeoIndex() {
     const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
     const [runError, setRunError] = useState<string | null>(null);
     const canRun = auth.user.permissions?.includes('seo.run') ?? false;
-    const hasActiveRun = listing.data?.runs.some((run) =>
-        ['queued', 'running'].includes(run.status),
-    );
+    // The server marks runs that stopped halfway as failed, so this always ends.
+    const hasActiveRun =
+        listing.data?.runs.some((run) =>
+            ['queued', 'running'].includes(run.status),
+        ) ?? false;
     const reload = listing.reload;
 
     useEffect(() => {
@@ -62,7 +65,7 @@ export default function AdminSeoIndex() {
             return;
         }
 
-        const interval = window.setInterval(() => void reload(), 5000);
+        const interval = window.setInterval(() => void reload(), 3000);
 
         return () => window.clearInterval(interval);
     }, [hasActiveRun, reload]);
@@ -85,7 +88,7 @@ export default function AdminSeoIndex() {
     if (!listing.data) {
         return (
             <>
-                <Head title="SEO audits" />
+                <Head title="SEO & activity" />
                 <AdminApiState error={listing.error} />
             </>
         );
@@ -98,27 +101,33 @@ export default function AdminSeoIndex() {
 
     return (
         <>
-            <Head title="SEO audits" />
+            <Head title="SEO & activity" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold">SEO &amp; activity</h1>
+                    <p className="text-sm text-muted-foreground">
+                        See how many people visit the shop, and check that search engines can read it.
+                    </p>
+                </div>
+
+                <StorefrontActivity />
+
+                <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-semibold">SEO audits</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Review catalog search readiness and follow up on specific issues.
-                        </p>
+                        <h2 className="text-lg font-semibold">SEO check</h2>
+                        <p className="text-sm text-muted-foreground">{scope}</p>
                     </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={() => void reload()}>
-                            <RefreshCw />
-                            Refresh
-                        </Button>
+                    <div className="flex items-center gap-2">
+                        <Badge variant="secondary">
+                            {automationEnabled ? 'Runs every day' : 'Runs when you start it'}
+                        </Badge>
                         {canRun && (
                             <Button
                                 disabled={request.processing || hasActiveRun}
                                 onClick={() => void runAudit()}
                             >
                                 <Play />
-                                {request.processing ? 'Starting…' : 'Run audit'}
+                                {request.processing || hasActiveRun ? 'Checking…' : 'Run SEO check'}
                             </Button>
                         )}
                     </div>
@@ -130,29 +139,11 @@ export default function AdminSeoIndex() {
                     </p>
                 )}
 
-                <Card>
-                    <CardContent className="grid gap-3 pt-6 text-sm">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <SearchCheck className="size-4" />
-                            <span className="font-medium">Catalog and configuration checks</span>
-                            <Badge variant={automationEnabled ? 'default' : 'secondary'}>
-                                {automationEnabled ? 'Daily audit enabled' : 'Manual audits'}
-                            </Badge>
-                        </div>
-                        <p className="text-muted-foreground">{scope}</p>
-                        <p className="text-muted-foreground">
-                            The audit does not validate the existing GA4 tag or import Search Console, ranking, or AI answer data.
-                            are not connected. Results describe this application’s catalog and
-                            configuration; they do not measure traffic, conversions or rankings.
-                        </p>
-                    </CardContent>
-                </Card>
-
                 {selectedRun ? (
                     <>
                         <div className="grid gap-4 sm:grid-cols-3">
                             <Card>
-                                <CardHeader><CardTitle>Run #{selectedRun.id}</CardTitle></CardHeader>
+                                <CardHeader><CardTitle>Check #{selectedRun.id}</CardTitle></CardHeader>
                                 <CardContent>
                                     <Badge variant={selectedRun.status === 'failed' ? 'destructive' : 'secondary'}>
                                         {titleCase(selectedRun.status)}
@@ -182,8 +173,8 @@ export default function AdminSeoIndex() {
                                 {['queued', 'running'].includes(selectedRun.status) && (
                                     <p role="status" className="text-sm text-muted-foreground">
                                         {selectedRun.status === 'queued'
-                                            ? 'Waiting for the queue worker. This page will refresh automatically.'
-                                            : 'Audit in progress. Results will appear when it finishes.'}
+                                            ? 'The check is starting. Results appear here automatically.'
+                                            : 'The check is running. Results appear here automatically.'}
                                     </p>
                                 )}
                                 {selectedRun.status === 'failed' && (
@@ -211,7 +202,7 @@ export default function AdminSeoIndex() {
                                     <article key={`${finding.code}-${finding.path}-${findingIndex}`} className="rounded-lg border p-4">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <CircleAlert className="size-4 shrink-0" />
-                                            <h2 className="font-medium">{finding.title}</h2>
+                                            <h3 className="font-medium">{finding.title}</h3>
                                             <Badge variant={finding.severity === 'error' ? 'destructive' : 'outline'}>
                                                 {titleCase(finding.severity)}
                                             </Badge>
@@ -228,14 +219,14 @@ export default function AdminSeoIndex() {
                 ) : (
                     <Card>
                         <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                            No audits yet. {canRun ? 'Run an audit to check the current catalog.' : 'Ask an administrator to start an audit.'}
+                            No checks yet. {canRun ? 'Run the SEO check to see what to improve.' : 'Ask an administrator to run the SEO check.'}
                         </CardContent>
                     </Card>
                 )}
 
                 {runs.length > 0 && (
                     <Card>
-                        <CardHeader><CardTitle>Recent runs</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>Earlier checks</CardTitle></CardHeader>
                         <CardContent className="grid gap-2">
                             {runs.map((run) => (
                                 <button

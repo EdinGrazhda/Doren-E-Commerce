@@ -10,7 +10,8 @@
 | `App\Services\AuditSeoCatalog` | Checks products, collections and settings |
 | `App\Services\AuditSeoPages` | Opens robots.txt, the sitemap, the home page, 5 collections and the 5 products changed last |
 | `RunSeoAudit`, `seo:audit` | Runs an audit in the queue, on a schedule or directly |
-| `/dashboard/seo` | Results. Needs `seo.read`; starting an audit needs `seo.run` |
+| `App\Services\StorefrontActivity` | Counts visitors, page views, sources and search robots |
+| `/dashboard/seo` | Website activity and check results. Needs `seo.read`; starting an audit needs `seo.run` |
 
 ## Prerendered pages
 
@@ -19,6 +20,14 @@ React replaces the plain version when it loads. Everyone receives the same HTML,
 ## Page audit
 
 It only requests the address in `SEO_CANONICAL_URL`, never follows redirects, and refuses IP addresses, local names and addresses with credentials. It reports pages that do not open, are hidden from search, have a wrong canonical link or have no heading, and a robots.txt that blocks the site.
+
+## Website activity
+
+The shop reports each public page a visitor opens to `/visits`. Signed-in staff and robots are left out. No cookie, IP address or browser name is stored: each visitor gets a code that changes every day, so someone who returns on another day counts again. Records older than `seo.activity.keep_days` (365) are removed.
+
+Search and AI robots are counted when they open a public page. They are recognized by the name they send, which can be faked.
+
+"Run SEO check" works without a queue worker. It starts right after the button's response is sent.
 
 ## Automation
 

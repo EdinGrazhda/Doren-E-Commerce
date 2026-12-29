@@ -27,6 +27,7 @@ Route::middleware(['auth:sanctum', 'verified', 'role:admin|employee', 'throttle:
     ->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.read')->name('dashboard');
         Route::get('/seo', [SeoController::class, 'index'])->middleware('permission:seo.read')->name('seo.index');
+        Route::get('/seo/activity', [SeoController::class, 'activity'])->middleware('permission:seo.read')->name('seo.activity');
         Route::post('/seo', [SeoController::class, 'store'])->middleware(['permission:seo.run', 'throttle:6,1'])->name('seo.store');
 
         Route::apiResource('orders', OrderController::class)->only('index')->middleware('permission:orders.read');

@@ -49,7 +49,8 @@ class AuditSeoPages
 
         return is_array($origin)
             && in_array($origin['scheme'] ?? '', ['http', 'https'], true)
-            && ! isset($origin['user'], $origin['pass'])
+            && ! isset($origin['user'])
+            && ! isset($origin['pass'])
             && str_contains($host, '.')
             && filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) === false
             && preg_match('/\.(localhost|local|internal)$/i', $host) !== 1;
