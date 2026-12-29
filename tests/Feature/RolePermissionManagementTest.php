@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -54,7 +55,6 @@ test('employee inertia props only contain commerce permissions', function () {
                 'inventory.read',
                 'inventory.update',
                 'orders.create',
-                'orders.delete',
                 'orders.read',
                 'orders.update',
                 'products.create',
@@ -76,6 +76,16 @@ test('employees cannot delete products or manage categories', function () {
 
     $this->assertModelExists($product);
     $this->assertModelExists($category);
+});
+
+test('employees can update orders but not delete them', function () {
+    $employee = User::factory()->employee()->create();
+    $order = Order::factory()->create();
+
+    $this->actingAs($employee)->deleteJson(route('api.admin.orders.destroy', $order))->assertForbidden();
+    $this->assertModelExists($order);
+
+    expect($employee->can('orders.update'))->toBeTrue();
 });
 
 test('employees can still choose a category in the product form', function () {
