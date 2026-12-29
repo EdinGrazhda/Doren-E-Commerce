@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 test('storefront exposes Doren branding for shared links and installed apps', function () {
     $this->get(route('home'))
         ->assertSuccessful()
-        ->assertSee('Clothing in Prizren, Kosovo | Doren</title>', false)
+        ->assertSee('Butik për Meshkuj në Prizren | Doren Menswear</title>', false)
         ->assertSee('rel="canonical" href="'.route('home').'/"', false)
         ->assertSee('property="og:site_name" content="Doren Menswear"', false)
         ->assertSee('property="og:image" content="'.url('/social-preview.png').'"', false)
@@ -40,7 +40,7 @@ test('visible collections have crawlable pages and distinct metadata', function 
 
     $this->get(route('collections.show', ['category' => $category->slug]))
         ->assertSuccessful()
-        ->assertSee('Men&#039;s Polos in Kosovo | Doren</title>', false)
+        ->assertSee('Polos për Meshkuj | Doren Prizren</title>', false)
         ->assertSee('rel="canonical" href="'.route('collections.show', ['category' => $category->slug]).'"', false)
         ->assertInertia(fn (Assert $page) => $page
             ->component('welcome')

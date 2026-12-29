@@ -75,3 +75,20 @@ test('the page audit never leaves the public site', function (string $origin) {
     expect(app(AuditSeoPages::class)->run())->toBe([]);
     Http::assertNothingSent();
 })->with(['http://127.0.0.1', 'http://localhost', 'https://169.254.169.254', 'https://10.0.0.5', 'https://user:pass@shop.example.test', 'file:///etc/passwd']);
+
+test('the home page title uses the main albanian keyword', function () {
+    $this->get(route('home'))->assertSee('Butik për Meshkuj në Prizren | Doren Menswear</title>', false);
+});
+
+test('collection titles use the phrases people search for', function (string $slug, string $title) {
+    $category = ProductCategory::factory()->create(['name' => 'Emri', 'slug' => $slug, 'is_visible' => true]);
+
+    $this->get(route('collections.show', $category))->assertSee($title.'</title>', false);
+})->with([
+    ['t-shirts', 'Bluza dhe Maica për Meshkuj | Doren Prizren'],
+    ['shirts', 'Këmisha për Meshkuj | Doren Prizren'],
+    ['sweaters', 'Xhemper dhe Triko për Meshkuj | Doren Prizren'],
+    ['jackets', 'Jakne dhe Xhaketa për Meshkuj | Doren Prizren'],
+    ['jeans', 'Xhinse për Meshkuj | Doren Prizren'],
+    ['a-new-collection', 'Emri për Meshkuj | Doren Prizren'],
+]);
