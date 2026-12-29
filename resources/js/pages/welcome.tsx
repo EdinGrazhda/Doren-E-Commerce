@@ -914,7 +914,17 @@ export default function Welcome({
                             className={`transition-opacity duration-200 ${pendingUrl ? 'opacity-40' : ''}`}
                         >
                             {activeCategory && !search && (
-                                <section className="mx-auto max-w-[1158px] px-6 pt-6 pb-6 lg:pt-12">
+                                <section className="mx-auto max-w-[1158px] px-6 pt-2 pb-6 lg:pt-6">
+                                    <Link
+                                        href={home()}
+                                        className="mb-2 inline-flex h-11 items-center gap-2 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#151513] lg:mb-4"
+                                    >
+                                        <ArrowLeft
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                        Back to home
+                                    </Link>
                                     <p className="text-[10px] font-bold tracking-[0.14em] text-[#8d6b35] uppercase">
                                         Doren · Prizren, Kosovo
                                     </p>
