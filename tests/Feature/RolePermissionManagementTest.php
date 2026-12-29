@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\User;
 use Database\Seeders\EmployeeUserSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -29,7 +31,7 @@ test('employees can only access commerce panel sections', function (string $rout
 })->with([
     'orders' => ['dashboard.orders.index', true],
     'products' => ['dashboard.products.index', true],
-    'categories' => ['dashboard.categories.index', true],
+    'categories' => ['dashboard.categories.index', false],
     'inventory' => ['dashboard.inventory', true],
     'campaigns' => ['dashboard.campaigns.index', false],
     'sales' => ['dashboard.sales', false],
@@ -47,10 +49,6 @@ test('employee inertia props only contain commerce permissions', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.roles', ['employee'])
             ->where('auth.user.permissions', fn ($permissions): bool => collect($permissions)->sort()->values()->all() === [
-                'categories.create',
-                'categories.delete',
-                'categories.read',
-                'categories.update',
                 'inventory.create',
                 'inventory.delete',
                 'inventory.read',
@@ -60,10 +58,43 @@ test('employee inertia props only contain commerce permissions', function () {
                 'orders.read',
                 'orders.update',
                 'products.create',
-                'products.delete',
                 'products.read',
                 'products.update',
             ]));
+});
+
+test('employees cannot delete products or manage categories', function () {
+    $employee = User::factory()->employee()->create();
+    $category = ProductCategory::factory()->create();
+    $product = Product::factory()->for($category, 'category')->create();
+
+    $this->actingAs($employee)->deleteJson(route('api.admin.products.destroy', $product))->assertForbidden();
+    $this->actingAs($employee)->getJson(route('api.admin.categories.index'))->assertForbidden();
+    $this->actingAs($employee)->postJson(route('api.admin.categories.store'), ['name' => 'Jackets'])->assertForbidden();
+    $this->actingAs($employee)->putJson(route('api.admin.categories.update', $category), ['name' => 'Jackets'])->assertForbidden();
+    $this->actingAs($employee)->deleteJson(route('api.admin.categories.destroy', $category))->assertForbidden();
+
+    $this->assertModelExists($product);
+    $this->assertModelExists($category);
+});
+
+test('employees can still choose a category in the product form', function () {
+    $category = ProductCategory::factory()->create();
+
+    $this->actingAs(User::factory()->employee()->create())
+        ->getJson(route('api.admin.products.index'))
+        ->assertSuccessful()
+        ->assertJsonFragment(['id' => $category->id, 'name' => $category->name]);
+});
+
+test('admins can still delete products', function () {
+    $product = Product::factory()->create();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->deleteJson(route('api.admin.products.destroy', $product))
+        ->assertSuccessful();
+
+    $this->assertModelMissing($product);
 });
 
 test('admins can create update and delete custom roles', function () {

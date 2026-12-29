@@ -1,4 +1,4 @@
-import { Head, useHttp } from '@inertiajs/react';
+import { Head, useHttp, usePage } from '@inertiajs/react';
 import { Edit, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -224,6 +224,9 @@ function productsListingUrl(search: string, page?: string): string {
 }
 
 export default function AdminProductsIndex() {
+    const { auth } = usePage().props;
+    const canDelete =
+        auth.user.permissions?.includes('products.delete') ?? false;
     const [open, setOpen] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -1483,18 +1486,20 @@ export default function AdminProductsIndex() {
                                                         <Edit />
                                                         Edit
                                                     </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            deleteProduct(
-                                                                product,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2 />
-                                                        Delete
-                                                    </Button>
+                                                    {canDelete && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                deleteProduct(
+                                                                    product,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Trash2 />
+                                                            Delete
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
