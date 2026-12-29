@@ -42,7 +42,7 @@ class RolePermissionSeeder extends Seeder
         Role::findOrCreate('admin')->syncPermissions($permissions);
         Role::findOrCreate('employee')->syncPermissions([
             'orders.create', 'orders.read', 'orders.update',
-            'products.create', 'products.read', 'products.update',
+            'products.create', 'products.read',
             'inventory.create', 'inventory.read', 'inventory.update', 'inventory.delete',
         ]);
 
