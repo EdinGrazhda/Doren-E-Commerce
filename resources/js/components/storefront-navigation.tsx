@@ -16,14 +16,12 @@ type Props = {
     activeCategorySlug?: string | null;
     isNewInActive?: boolean;
     mobile?: boolean;
-    preserveScroll?: boolean;
 };
 
 export default function StorefrontNavigation({
     activeCategorySlug = null,
     isNewInActive = false,
     mobile = false,
-    preserveScroll = false,
 }: Props) {
     const { storefrontCategories } = usePage().props;
 
@@ -72,7 +70,6 @@ export default function StorefrontNavigation({
                                                 ? showCollection(item.slug)
                                                 : `${home.url()}#new-in`
                                         }
-                                        preserveScroll={preserveScroll}
                                         aria-current={
                                             isActive ? 'page' : undefined
                                         }
@@ -105,7 +102,6 @@ export default function StorefrontNavigation({
                                 : `${home.url()}#new-in`
                         }
                         prefetch={Boolean(item.slug)}
-                        preserveScroll={preserveScroll}
                         aria-current={isActive ? 'page' : undefined}
                         className={`relative shrink-0 py-2 transition-colors after:absolute after:right-0 after:bottom-0 after:left-0 after:h-px after:bg-[#8d6b35] after:transition-transform ${isActive ? 'text-[#8d6b35] after:scale-x-100' : 'after:scale-x-0 hover:text-[#8d6b35] hover:after:scale-x-100'}`}
                     >
